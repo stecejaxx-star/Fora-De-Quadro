@@ -1,0 +1,376 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStecejaxx() {
+      return isSignedIn() && 'email' in request.auth.token && request.auth.token.email == 'stecejaxx@gmail.com';
+    }
+
+    function isAdmin() {
+      return isStecejaxx() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             ('role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+             (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'director'));
+    }
+
+    function isSuperAdmin() {
+      return isStecejaxx() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             ('role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+    }
+
+    function isTeamMember() {
+      return isAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        ('role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['cast', 'protagonist', 'marcelo', 'director', 'admin']
+      );
+    }
+
+    function isAuthorOrAdmin() {
+      return isAdmin() || (resource != null && 'authorId' in resource.data && resource.data.authorId == request.auth.uid);
+    }
+
+    function isValidRole(r) {
+      return r is string && (r == 'user' || r == 'admin' || r == 'director' || r == 'cast' || r == 'protagonist' || r == 'marcelo' || r == 'fan');
+    }
+
+    function isValidUserCreate(data) {
+      return data.keys().hasAll(['email', 'createdAt', 'role']) &&
+             data.keys().size() == 3 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.createdAt == request.time &&
+             (data.role == 'fan' || (isStecejaxx() && data.role == 'admin'));
+    }
+
+    function isValidCastMember(data) {
+      return data.keys().hasOnly(['name', 'actor', 'role', 'description', 'createdAt', 'authorId', 'adminNotes', 'photoBase64', 'deleted', 'pinned']) &&
+             (!('name' in data) || (data.name is string && data.name.size() <= 100)) &&
+             (!('actor' in data) || (data.actor is string && data.actor.size() <= 100)) &&
+             (!('role' in data) || (data.role is string && data.role.size() <= 100)) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 1500)) &&
+             (!('authorId' in data) || data.authorId == request.auth.uid) &&
+             (!('createdAt' in data) || data.createdAt == request.time) &&
+             (!('photoBase64' in data) || (data.photoBase64 is string && data.photoBase64.size() <= 1500000)) &&
+             (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 8000)) &&
+             (!('deleted' in data) || data.deleted is bool) &&
+             (!('pinned' in data) || data.pinned is bool);
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll(['title', 'content', 'authorId', 'createdAt', 'postType', 'mediaUrl']) &&
+             data.keys().hasOnly(['title', 'content', 'authorId', 'createdAt', 'postType', 'mediaUrl', 'pinned', 'likes', 'comments']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() <= 5000 &&
+             data.postType is string && data.postType.size() <= 20 &&
+             data.mediaUrl is string && data.mediaUrl.size() <= 2500000 &&
+             (!('pinned' in data) || data.pinned is bool) &&
+             (!('likes' in data) || data.likes is list) &&
+             (!('comments' in data) || data.comments is list) &&
+             data.authorId == request.auth.uid &&
+             data.createdAt == request.time;
+    }
+
+    function isValidCommunityReview(data) {
+      return data.keys().hasAll(['text', 'stars', 'authorId', 'authorName', 'userRole', 'createdAt']) &&
+             data.keys().hasOnly(['text', 'stars', 'authorId', 'authorName', 'userRole', 'createdAt', 'hidden']) &&
+             data.text is string && data.text.size() > 0 && data.text.size() <= 2000 &&
+             data.stars is number && data.stars >= 1 && data.stars <= 5 &&
+             data.authorId == request.auth.uid &&
+             data.authorName is string && data.authorName.size() <= 100 &&
+             data.userRole is string && data.userRole.size() <= 50 &&
+             data.createdAt == request.time &&
+             (!('hidden' in data) || data.hidden is bool);
+    }
+
+    function isValidCastChat(data) {
+      return data.keys().hasAll(['text', 'authorId', 'authorName', 'timestamp']) &&
+             data.keys().hasOnly(['text', 'authorId', 'authorName', 'userRole', 'timestamp']) &&
+             data.text is string && data.text.size() > 0 && data.text.size() <= 1000 &&
+             data.authorId == request.auth.uid &&
+             data.authorName is string && data.authorName.size() <= 100 &&
+             (!('userRole' in data) || (data.userRole is string && data.userRole.size() <= 40)) &&
+             data.timestamp == request.time;
+    }
+
+    function isValidCertificate(data) {
+      return data.keys().hasAll(['code', 'artistName', 'role', 'photoBase64', 'blocked', 'createdAt']) &&
+             data.keys().hasOnly(['code', 'artistName', 'role', 'photoBase64', 'blocked', 'createdAt', 'updatedAt']) &&
+             data.code is string && data.code.size() > 0 && data.code.size() <= 100 &&
+             data.artistName is string && data.artistName.size() > 0 && data.artistName.size() <= 200 &&
+             data.role is string && data.role.size() > 0 && data.role.size() <= 200 &&
+             data.photoBase64 is string && data.photoBase64.size() <= 1500000 &&
+             data.blocked is bool &&
+             (data.createdAt == request.time || data.createdAt is string) &&
+             (!('updatedAt' in data) || data.updatedAt is string || data.updatedAt == request.time);
+    }
+
+    function isValidBackstageMedia(data) {
+      return data.keys().hasAll(['title', 'mediaType', 'mediaUrl', 'authorId', 'authorName', 'createdAt']) &&
+             data.keys().hasOnly(['title', 'description', 'mediaType', 'mediaUrl', 'setTag', 'pinned', 'authorId', 'authorName', 'authorRole', 'createdAt']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 1200)) &&
+             data.mediaType in ['photo', 'video'] &&
+             data.mediaUrl is string && data.mediaUrl.size() > 0 && data.mediaUrl.size() <= 900000 &&
+             (!('setTag' in data) || (data.setTag is string && data.setTag.size() <= 80)) &&
+             (!('pinned' in data) || data.pinned is bool) &&
+             data.authorId == request.auth.uid &&
+             data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 100 &&
+             (!('authorRole' in data) || (data.authorRole is string && data.authorRole.size() <= 40)) &&
+             data.createdAt == request.time;
+    }
+
+    function isValidProductionDocument(data) {
+      return data.keys().hasAll(['title', 'category', 'fileName', 'fileType', 'fileSizeBytes', 'fileUrl', 'uploaderId', 'uploaderName', 'createdAt']) &&
+             data.keys().hasOnly(['title', 'category', 'notes', 'fileName', 'fileType', 'fileSizeBytes', 'fileUrl', 'uploaderId', 'uploaderName', 'uploaderRole', 'createdAt']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 180 &&
+             data.category in ['nota_fiscal', 'contrato', 'set_material', 'roteiro_anexo'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1200)) &&
+             data.fileName is string && data.fileName.size() > 0 && data.fileName.size() <= 200 &&
+             data.fileType is string && data.fileType.size() > 0 && data.fileType.size() <= 120 &&
+             data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 950000 &&
+             data.fileUrl is string && data.fileUrl.size() > 0 && data.fileUrl.size() <= 950000 &&
+             data.uploaderId == request.auth.uid &&
+             data.uploaderName is string && data.uploaderName.size() > 0 && data.uploaderName.size() <= 100 &&
+             (!('uploaderRole' in data) || (data.uploaderRole is string && data.uploaderRole.size() <= 40)) &&
+             data.createdAt == request.time;
+    }
+
+    function isValidSoundtrackTrack(data) {
+      return data.keys().hasAll(['title', 'artist', 'category', 'storageMode', 'audioUrl', 'visibility', 'authorId', 'authorName', 'createdAt']) &&
+             data.keys().hasOnly(['title', 'artist', 'category', 'episodeTag', 'durationHint', 'storageMode', 'audioUrl', 'mimeType', 'chunkCount', 'visibility', 'pinned', 'authorId', 'authorName', 'authorRole', 'createdAt']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
+             data.artist is string && data.artist.size() > 0 && data.artist.size() <= 120 &&
+             data.category in ['tema', 'suspense', 'drama', 'climax', 'sfx', 'referencia'] &&
+             (!('episodeTag' in data) || (data.episodeTag is string && data.episodeTag.size() <= 80)) &&
+             (!('durationHint' in data) || (data.durationHint is string && data.durationHint.size() <= 20)) &&
+             data.storageMode in ['url', 'inline', 'chunked'] &&
+             data.audioUrl is string && data.audioUrl.size() > 0 && data.audioUrl.size() <= 850000 &&
+             (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 100)) &&
+             (!('chunkCount' in data) || (data.chunkCount is number && data.chunkCount >= 0 && data.chunkCount <= 12)) &&
+             data.visibility in ['team', 'public'] &&
+             (data.visibility == 'team' || isAdmin()) &&
+             (!('pinned' in data) || (data.pinned is bool && (data.pinned == false || isAdmin()))) &&
+             data.authorId == request.auth.uid &&
+             data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 100 &&
+             (!('authorRole' in data) || (data.authorRole is string && data.authorRole.size() <= 40)) &&
+             data.createdAt == request.time;
+    }
+
+    function isValidSoundtrackChunk(data) {
+      return data.keys().hasAll(['index', 'data', 'authorId']) &&
+             data.keys().hasOnly(['index', 'data', 'authorId']) &&
+             data.index is number && data.index >= 0 && data.index < 12 &&
+             data.data is string && data.data.size() > 0 && data.data.size() <= 550000 &&
+             data.authorId == request.auth.uid;
+    }
+
+    function isValidCameraLog(data) {
+      return data.keys().hasAll(['sceneNumber', 'episode', 'takeNumber', 'rating', 'sdCard', 'authorId', 'authorName', 'createdAtMs', 'createdAt']) &&
+             data.keys().hasOnly(['sceneNumber', 'episode', 'takeNumber', 'rating', 'sdCard', 'lens', 'audioTrack', 'notes', 'authorId', 'authorName', 'createdAtMs', 'createdAt']) &&
+             data.sceneNumber is string && data.sceneNumber.size() > 0 && data.sceneNumber.size() <= 20 &&
+             data.episode is string && data.episode.size() > 0 && data.episode.size() <= 20 &&
+             data.takeNumber is number && data.takeNumber >= 1 && data.takeNumber <= 999 &&
+             data.rating in ['BOM', 'RESERVA', 'PICKUP', 'DESCARTAR'] &&
+             data.sdCard is string && data.sdCard.size() > 0 && data.sdCard.size() <= 40 &&
+             (!('lens' in data) || (data.lens is string && data.lens.size() <= 40)) &&
+             (!('audioTrack' in data) || (data.audioTrack is string && data.audioTrack.size() <= 80)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 600)) &&
+             data.authorId == request.auth.uid &&
+             data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 100 &&
+             data.createdAtMs is number && data.createdAtMs > 0 &&
+             data.createdAt == request.time;
+    }
+
+    function isValidDossierVote(data) {
+      return data.keys().hasAll(['suspectId', 'suspectName', 'updatedAt']) &&
+             data.keys().hasOnly(['suspectId', 'suspectName', 'updatedAt']) &&
+             data.suspectId in ['marcelo', 'bruno', 'caio', 'vizinho_1', 'dona_neide', 'rogerio'] &&
+             data.suspectName is string && data.suspectName.size() > 0 && data.suspectName.size() <= 60 &&
+             data.updatedAt == request.time;
+    }
+
+    match /test/{docId} {
+      allow read: if true;
+    }
+
+    match /app_settings/global {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    match /app_settings/{docId} {
+      allow read: if true;
+      allow write: if docId != 'global' && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && isValidUserCreate(incoming());
+      allow update: if (isSignedIn() && request.auth.uid == userId && (
+                    (incoming().diff(existing()).affectedKeys().hasOnly(['email']) && incoming().email is string && incoming().email.size() <= 100) ||
+                    (isStecejaxx() && incoming().diff(existing()).affectedKeys().hasOnly(['role']) && isValidRole(incoming().role))
+                  )) ||
+                  (isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role']) &&
+                  isValidRole(incoming().role));
+    }
+
+    match /cast_members/{memberId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(memberId) && isValidCastMember(incoming());
+      allow update: if isAdmin() && isValidId(memberId) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'actor', 'role', 'description', 'photoBase64', 'adminNotes', 'deleted', 'createdAt', 'authorId', 'pinned']) &&
+                    (!('name' in incoming().diff(existing()).affectedKeys()) || (incoming().name is string && incoming().name.size() <= 100)) &&
+                    (!('actor' in incoming().diff(existing()).affectedKeys()) || (incoming().actor is string && incoming().actor.size() <= 100)) &&
+                    (!('role' in incoming().diff(existing()).affectedKeys()) || (incoming().role is string && incoming().role.size() <= 100)) &&
+                    (!('description' in incoming().diff(existing()).affectedKeys()) || (incoming().description is string && incoming().description.size() <= 1500)) &&
+                    (!('photoBase64' in incoming().diff(existing()).affectedKeys()) || (incoming().photoBase64 is string && incoming().photoBase64.size() <= 1500000)) &&
+                    (!('adminNotes' in incoming().diff(existing()).affectedKeys()) || (incoming().adminNotes is string && incoming().adminNotes.size() <= 8000)) &&
+                    (!('deleted' in incoming().diff(existing()).affectedKeys()) || incoming().deleted is bool) &&
+                    (!('pinned' in incoming().diff(existing()).affectedKeys()) || incoming().pinned is bool) &&
+                    (!('authorId' in incoming().diff(existing()).affectedKeys()) || incoming().authorId == existing().authorId || incoming().authorId == request.auth.uid) &&
+                    (!('createdAt' in incoming().diff(existing()).affectedKeys()) || incoming().createdAt == existing().createdAt || incoming().createdAt == request.time);
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    match /community_posts/{postId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(postId) && isValidCommunityPost(incoming());
+      allow update: if isSignedIn() && isValidId(postId) && (
+        (isAuthorOrAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'postType', 'mediaUrl', 'pinned', 'likes', 'comments'])
+        ) ||
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'comments']) &&
+          (!('likes' in incoming()) || incoming().likes is list) &&
+          (!('comments' in incoming()) || incoming().comments is list)
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(postId) && isAuthorOrAdmin();
+    }
+
+    match /community_reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidId(reviewId) && isValidCommunityReview(incoming());
+      allow update: if isSignedIn() && isValidId(reviewId) && isAuthorOrAdmin() &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['text', 'stars', 'hidden']) &&
+                    (!('text' in incoming().diff(existing()).affectedKeys()) || (incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 2000)) &&
+                    (!('stars' in incoming().diff(existing()).affectedKeys()) || (incoming().stars is number && incoming().stars >= 1 && incoming().stars <= 5)) &&
+                    (!('hidden' in incoming().diff(existing()).affectedKeys()) || incoming().hidden is bool);
+      allow delete: if isSignedIn() && isValidId(reviewId) && isAuthorOrAdmin();
+    }
+
+    match /scene_state/{stateId} {
+      allow read: if true;
+      allow create, update: if isSignedIn() && isValidId(stateId);
+      allow delete: if isAdmin() && isValidId(stateId);
+    }
+
+    match /cast_chat/{chatId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidId(chatId) && isValidCastChat(incoming());
+      allow delete: if isAdmin() || (isSignedIn() && existing().authorId == request.auth.uid);
+    }
+
+    match /certificates/{certId} {
+      allow read: if true;
+      allow create: if isSuperAdmin() && isValidId(certId) && isValidCertificate(incoming());
+      allow update: if isSuperAdmin() && isValidId(certId) && isValidCertificate(incoming());
+      allow delete: if isSuperAdmin() && isValidId(certId);
+    }
+
+    match /backstage_gallery/{itemId} {
+      allow read: if isTeamMember();
+      allow create: if isTeamMember() && isValidId(itemId) && isValidBackstageMedia(incoming());
+      allow update: if isValidId(itemId) && (
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'setTag', 'pinned'])) ||
+        (isTeamMember() && existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'setTag']))
+      ) &&
+      (!('title' in incoming().diff(existing()).affectedKeys()) || (incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 160)) &&
+      (!('description' in incoming().diff(existing()).affectedKeys()) || (incoming().description is string && incoming().description.size() <= 1200)) &&
+      (!('setTag' in incoming().diff(existing()).affectedKeys()) || (incoming().setTag is string && incoming().setTag.size() <= 80)) &&
+      (!('pinned' in incoming().diff(existing()).affectedKeys()) || incoming().pinned is bool);
+      allow delete: if isValidId(itemId) && (isAdmin() || (isTeamMember() && existing().authorId == request.auth.uid));
+    }
+
+    match /production_documents/{docId} {
+      allow read: if isAdmin() || (isTeamMember() && (existing().uploaderId == request.auth.uid || existing().category in ['set_material', 'roteiro_anexo']));
+      allow create: if isTeamMember() && isValidId(docId) && isValidProductionDocument(incoming());
+      allow update: if isValidId(docId) && (isAdmin() || (isTeamMember() && existing().uploaderId == request.auth.uid)) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'notes']) &&
+                    incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 180 &&
+                    incoming().category in ['nota_fiscal', 'contrato', 'set_material', 'roteiro_anexo'] &&
+                    (!('notes' in incoming()) || (incoming().notes is string && incoming().notes.size() <= 1200));
+      allow delete: if isValidId(docId) && (isAdmin() || (isTeamMember() && existing().uploaderId == request.auth.uid));
+    }
+
+    match /soundtrack_tracks/{trackId} {
+      allow read: if isTeamMember() || (isSignedIn() && existing().visibility == 'public');
+      allow create: if isAdmin() && isValidId(trackId) && isValidSoundtrackTrack(incoming());
+      allow update: if isValidId(trackId) && isAdmin() &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['title', 'artist', 'category', 'episodeTag', 'visibility', 'pinned']) &&
+                    (!('title' in incoming().diff(existing()).affectedKeys()) || (incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 160)) &&
+                    (!('artist' in incoming().diff(existing()).affectedKeys()) || (incoming().artist is string && incoming().artist.size() > 0 && incoming().artist.size() <= 120)) &&
+                    (!('category' in incoming().diff(existing()).affectedKeys()) || incoming().category in ['tema', 'suspense', 'drama', 'climax', 'sfx', 'referencia']) &&
+                    (!('episodeTag' in incoming().diff(existing()).affectedKeys()) || (incoming().episodeTag is string && incoming().episodeTag.size() <= 80)) &&
+                    (!('visibility' in incoming().diff(existing()).affectedKeys()) || incoming().visibility in ['team', 'public']) &&
+                    (!('pinned' in incoming().diff(existing()).affectedKeys()) || incoming().pinned is bool);
+      allow delete: if isValidId(trackId) && isAdmin();
+
+      match /chunks/{chunkId} {
+        allow read: if isTeamMember() || (
+          isSignedIn() &&
+          exists(/databases/$(database)/documents/soundtrack_tracks/$(trackId)) &&
+          get(/databases/$(database)/documents/soundtrack_tracks/$(trackId)).data.visibility == 'public'
+        );
+        allow create: if isAdmin() &&
+                      isValidId(trackId) &&
+                      isValidId(chunkId) &&
+                      isValidSoundtrackChunk(incoming()) &&
+                      exists(/databases/$(database)/documents/soundtrack_tracks/$(trackId));
+        allow delete: if isValidId(trackId) && isValidId(chunkId) && isAdmin();
+      }
+    }
+
+    match /camera_logs/{logId} {
+      allow read: if isTeamMember();
+      allow create: if isTeamMember() && isValidId(logId) && isValidCameraLog(incoming());
+      allow update: if isValidId(logId) && (isAdmin() || (isTeamMember() && existing().authorId == request.auth.uid)) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'sdCard', 'lens', 'audioTrack', 'notes']) &&
+                    (!('rating' in incoming().diff(existing()).affectedKeys()) || incoming().rating in ['BOM', 'RESERVA', 'PICKUP', 'DESCARTAR']) &&
+                    (!('sdCard' in incoming().diff(existing()).affectedKeys()) || (incoming().sdCard is string && incoming().sdCard.size() > 0 && incoming().sdCard.size() <= 40)) &&
+                    (!('lens' in incoming().diff(existing()).affectedKeys()) || (incoming().lens is string && incoming().lens.size() <= 40)) &&
+                    (!('audioTrack' in incoming().diff(existing()).affectedKeys()) || (incoming().audioTrack is string && incoming().audioTrack.size() <= 80)) &&
+                    (!('notes' in incoming().diff(existing()).affectedKeys()) || (incoming().notes is string && incoming().notes.size() <= 600));
+      allow delete: if isValidId(logId) && (isAdmin() || (isTeamMember() && existing().authorId == request.auth.uid));
+    }
+
+    match /dossier_votes/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && isValidDossierVote(incoming());
+      allow delete: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+    }
+  }
+}

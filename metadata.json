@@ -1,0 +1,11 @@
+{
+  "name": "Fora De Quadro - App Interativo",
+  "description": "App interativo para set de filmagem baseado no roteiro \u0027Fora De Quadro\"",
+  "requestFramePermissions": [
+    "camera",
+    "screen-wake-lock"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

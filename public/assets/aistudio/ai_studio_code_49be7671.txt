@@ -1,0 +1,144 @@
+Quero criar um Web App / PWA completo, cinematográfico e multiplataforma (Mobile + Desktop) para gestão de set de filmagem, interação em cena (props cenográficos em tempo real), estudo de elenco, comunidade de fãs, assistente de IA e validação pública de certificados artísticos.
+
+### 1. IDENTIDADE DO NOVO PROJETO (PERSONALIZAR AQUI)
+- **Título da Produção:** [NOME DO NOVO FILME / SÉRIE]
+- **Produtora / Direção / Roteiro:** [NOMES DA PRODUTORA, DIRETOR E ROTEIRISTA]
+- **Tema Visual e Paleta:** Estética cinematográfica dark premium (fundo `#020202` / `#050505`), cor de destaque principal `[EX: Dourado Cinema #c2934b ou outra cor da nova produção]`, tipografia impactante para títulos (ex: Oswald/Bebas) e limpa para leitura (Inter).
+- **E-mail do Administrador Master (acesso total automático):** [SEU_EMAIL@GMAIL.COM]
+- **Sobre a Trama, Personagens, Cenas e Materiais:**
+  - **Sinopse / Base da Bíblia do Ator:** [DESCREVA A HISTÓRIA E O PROTAGONISTA]
+  - **Manifesto da Produção:** [TEXTO OU DIRETRIZES DO MANIFESTO]
+  - **Lista de Personagens (Elenco):** [LISTE PERSONAGENS, ATORES, PAPÉIS E DESCRIÇÕES]
+  - **Lista de Cenas Decupadas:** [LISTE NÚMERO DA CENA, LOCAÇÃO, PERÍODO (DIA/NOITE), TIPO (INT/EXT) E DESCRIÇÃO]
+  - **Prop Cenográfico (Celular do Protagonista e Módulo Insert/Monitor):** [DESCREVA QUAL É O APP FICTÍCIO DA TRAMA — EX: app de banco, rastreador, rede social, entregador, polícia — E QUAIS TELAS/ALERTAS ELE PRECISA SIMULAR EM CENA]
+
+---
+
+### 2. ARQUITETURA TÉCNICA, PWA E BANCO DE DADOS (OBRIGATÓRIO)
+- **Stack:** React + TypeScript + Vite + Tailwind CSS + Framer Motion (`motion/react`) + Radix Tabs + Lucide Icons + React Router DOM + Backend Express (`/api/gemini` usando `@google/genai` no servidor com `GEMINI_API_KEY`).
+- **Firebase Completo:**
+  - **Firebase Auth:** Login e cadastro com E-mail e Senha. Novos cadastros iniciam automaticamente com o nível `fan`.
+  - **Firebase Firestore (em tempo real via `onSnapshot`):** Persistência real para usuários, elenco, chat interno, postagens, avaliações, configurações globais, estado de cena (props) e certificados.
+  - **Firestore Security Rules rígidas (RBAC):**
+    - Leitura pública onde necessário (`certificates`, `app_settings`, `community_posts`, `community_reviews`, `cast_members`, `cast_chat`, `scene_state`).
+    - Escrita protegida por nível de usuário (`admin`/`director`) e autoria (`authorId`), impedindo que usuários comuns alterem suas próprias `roles`.
+    - Permissão específica para usuários logados curtirem (`likes`) e comentarem (`comments`) em postagens da comunidade sem precisar ser admin.
+- **PWA e Uso em Set de Filmagem:**
+  - `manifest.json`, meta tags para instalação em iOS/Android, prevenção de pull-to-refresh acidental (`overscroll-behavior-y: none`), desativação de seleção de texto acidental em modo cenográfico e suporte à **Screen Wake Lock API** (mantém a tela do celular do ator acesa durante toda a gravação).
+  - **Responsividade Total:** Todos os murais, quadros, botões de ação (curtir, comentar, editar, apagar) e menus devem funcionar perfeitamente tanto no smartphone (com toque fácil e rolagem horizontal fluida) quanto no desktop, sem depender de hover para mostrar botões importantes no celular.
+
+---
+
+### 3. SISTEMA DE LOGIN E NÍVEIS DE ACESSO (RBAC)
+1. **Tela de Login / Cadastro (`/`) quando deslogado:**
+   - Logo cinematográfico, título da produção, créditos principais, campos de E-mail/Senha e alternância entre "Entrar" e "Criar conta".
+   - **Botão Público em destaque na tela de login:** `"Validar Certificado de Artista"` que leva diretamente à rota pública `/validar` sem exigir login.
+2. **5 Níveis de Usuário (Roles):**
+   - `fan` (Fã / Público)
+   - `cast` (Elenco / Estudo)
+   - `protagonist` (Protagonista — acesso ao App Prop de Cena)
+   - `director` (Diretor / Produção)
+   - `admin` (Administrador Total)
+3. **Central de Produção (Menu Principal `/` quando logado):**
+   - Exibe os módulos dinamicamente conforme o nível do usuário e as chaves de visibilidade global (`app_settings/global`):
+     - `director` / `admin`: **App Set** (`/set`) e **Módulo Desktop / Insert da Cena** (`/insert` ou `/carmem`).
+     - `protagonist` / `admin`: **App Prop do Protagonista** (`/celular`).
+     - `cast` / `director` / `admin`: **App Estudo** (`/elenco`).
+     - Todos os usuários: **Comunidade** (`/comunidade`) e **Validar Certificados** (`/validar`).
+     - Controlados pelo Admin (com selo "Oculto" visível apenas para Admin quando desativados): **Ficha Técnica** (`/ficha-tecnica`) e **Assistente IA** (`/ai`).
+     - `admin`: **Painel Admin** (`/admin`).
+   - Botão de sair da conta exibindo o e-mail logado.
+
+---
+
+### 4. TODOS OS MÓDULOS E TELAS (NADA PODE FICAR DE FORA)
+
+#### A) App Set (`/set` — Painel do Diretor e Produção)
+Navegação fixa em barra inferior (bottom tab bar) com 7 abas:
+1. **Manual:**
+   - **Plano do Dia** sincronizado no Firestore (`scene_state/general`), editável inline (cena, horário/período, locação), destacando a cena "Em andamento".
+   - Cards de status em tempo real clicáveis/editáveis para **Câmera A** e **Elenco**.
+   - Visão do Diretor + Manual Integrado de Cinema com tabelas de personas, gramática visual, beats dramáticos, decupagem agrupada por locação, checklists interativos (cronograma por diária e protocolos pré/pós-set) e notas técnicas.
+2. **Controle Remoto VFX / Cena:**
+   - Painel que dispara comandos em tempo real via Firestore (`scene_state/prop_phone`) para o celular do protagonista e para o monitor/insert da produção:
+     - Disparar Evento/Oferta Especial (com timer).
+     - Disparar Ligação Cenográfica Recebida.
+     - Disparar Notificação de Alerta / Penalidade / Bloqueio.
+     - Restaurar Tela Normal do Prop.
+     - Ativar transmissão/comando no módulo Desktop Insert.
+3. **Claquete Digital:**
+   - Claquete realista em tela cheia/centralizada com listras diagonais, título do filme, produtora, Roll, Cena, Take, Diretor e Data.
+   - Seletor de cena conectado às cenas decupadas, botão de Reset de Take para `01` e botão gigante **"Bater Claquete (Avançar Take)"** (persistido em `localStorage`, com efeito visual/sonoro opcional de claquete).
+4. **Roteiro (Decupado):**
+   - Lista completa de cenas com número, locação, tipo (INT/EXT), período, descrição, contador de progresso (`Gravadas / Total`) e botão **"Marcar OK / ✔ Gravado"**.
+5. **Elenco / Equipe:**
+   - Mescla o elenco base do código com alterações/adições em tempo real do Firestore (`cast_members`), mantendo o protagonista sempre em 1º lugar e permitindo fixar (`Pin`) membros importantes.
+   - Upload de foto com compressão automática em Canvas (sem ficar pesado no banco), adicionar novo membro, editar inline e apagar.
+6. **Bíblia do Ator:**
+   - Conteúdo estruturado sobre núcleo psicológico (Desejo vs. Medo), fisicalidade (postura, voz, olhar), tabela de jornada emocional cena a cena e zonas de contato com a câmera.
+7. **Manifesto:**
+   - Citação principal e discurso/workshop completo da direção para alinhar elenco e equipe.
+
+#### B) Simulador Cenográfico — Celular do Protagonista (`/celular`) e Módulo Insert (`/insert`)
+- **Recursos de Set:** Screen Wake Lock ativo, síntese sonora via Web Audio API (bipes de notificação/alarme para dar deixa ao ator), vibração (`navigator.vibrate`) e **Heartbeat de Presença** a cada 5 segundos para o Admin saber se os aparelhos estão online no set.
+- **Menu Oculto do Diretor:** Ativado com **3 toques rápidos no canto superior direito** (além de botão discreto `"x"` para sair), permitindo testar localmente qualquer evento com timer de `3s` (teste rápido) ou `30s` (tempo para o ator guardar o celular e começar a atuar), ou resetar a cena.
+- **Telas do Celular Cenográfico:**
+  1. `PHONE_HOME`: Tela inicial realista de smartphone com wallpaper, barra de status com relógio ao vivo, sinal/bateria, gaveta de notificações deslizável ao tocar no topo (com notificação clicável do app da trama) e grade de ~20 ícones de aplicativos (WhatsApp, Instagram, Maps, Câmera, Telefone, Spotify, etc. + o app fictício da trama em destaque).
+  2. `SPLASH`: Tela de carregamento animada com logo do app fictício da trama.
+  3. `NORMAL`: Interface principal realista do app fictício da trama (métricas, mapa escuro estilizado com marcador pulsante, switch ONLINE/OFFLINE e status).
+  4. `SPECIAL`: Tela de evento/oferta especial urgente (layout de alta tensão, valor/informação em destaque, remetente misterioso e botões `[ ACEITAR ]` e `[ RECUSAR ]`).
+  5. `SPECIAL_RESULT`: Tela de confirmação animada de Aceita ou Recusada + botão continuar.
+  6. `PENALTY`: Banner vermelho deslizante no topo simulando multa/alerta urgente (toque para fechar).
+  7. `CALL`: Tela realista de chamada de voz recebida ("Número Desconhecido") com botões de recusar e atender animados.
+- **Módulo Insert / Gerente (`/insert`):**
+  - Tela de sistema administrativo/monitoramento com foto do alvo editável por upload, ID do alvo, status pulsante de transmissão aguardando, botão de disparo offline e feedback animado de transmissão enviada (sincronizado também via Controle Remoto).
+
+#### C) App Estudo (`/elenco` — Elenco e Direção)
+- Lista de personagens (barra lateral no desktop, carrossel horizontal no mobile) + 2 abas:
+  1. **Material de Estudo:** Foto, personagem, ator, descrição e bloco **"Orientações da Direção"** (anotações de estudo editáveis e apagáveis por Admin/Diretor e visíveis para o elenco).
+  2. **Comunicação Interna (Chat):** Chat em tempo real (`cast_chat`) entre elenco e direção, destacando mensagens da Direção com tag `DIR`, com exclusão de mensagens pelo autor ou admin.
+
+#### D) Comunidade & Fãs (`/comunidade`)
+- Cabeçalho com botão de Instagram da produção e banner em destaque para **Avisos Oficiais** globais.
+- 3 abas:
+  1. **Feed & Bastidores:**
+     - Criação de postagens (Admin/Diretor) com suporte a **Texto, Imagem (com compressão automática e modal fullscreen para ampliar ao clicar), Vídeo, Áudio, Link e PDF** (via URL ou upload).
+     - Barra de busca em tempo real, fixar postagem no topo (`Fixado`), editar, apagar, **botão de Curtir** com contador e **sistema de Comentários** expansível por postagem (com criação e exclusão de comentários). Tudo totalmente funcional e clicável no smartphone e desktop.
+  2. **Produção & Elenco:**
+     - Cards de Status da Produção (Status, Cenas Gravadas, Previsão de Estreia, Equipe) + **Cronograma de Produção em Timeline** (Concluído, Atual, Pendente), tudo editável pelo Admin.
+     - **Quadro de Investigação (Personagens):** Mural estilo detetive/investigação com fio vermelho conectando fotos estilo Polaroid inclinadas e presas com alfinete vermelho, com rolagem horizontal suave no celular (`touch-pan-x`) e aviso "Deslize para explorar" no mobile. Protagonista sempre em 1º lugar. Admin pode adicionar personagem, restaurar apagados, trocar foto, editar e apagar diretamente no mural.
+  3. **Mural de Avaliação:**
+     - Envio de avaliação com 1 a 5 estrelas e comentário do usuário (mostrando nome e tag do cargo/role).
+     - Moderação para Admin/Autor: editar, apagar e **Ocultar/Exibir** avaliações.
+
+#### E) Ficha Técnica (`/ficha-tecnica`)
+- Exibição organizada por categorias (Direção, Roteiro, Elenco, Produção, Fotografia, Arte, etc.) com foto circular, nome, função e links de Instagram e Portfólio/IMDb.
+- Modo Edição (Admin/Diretor): adicionar membros, reordenar posição (`Subir`/`Descer`), upload de foto com compressão automática em Canvas ou URL, editar e excluir.
+
+#### F) Assistente IA (`/ai`)
+- Chat oficial com Gemini (`/api/gemini` no backend Express) exibindo histórico da conversa e animação de digitação.
+- Usa dinamicamente como `systemInstruction` o texto de **"Base de Conhecimento da IA"** editado pelo Admin no Painel Admin.
+
+#### G) Validador Público de Certificados (`/validar`)
+- **Rota 100% pública** (acessível sem login pela tela inicial e também pelo menu principal para quem está logado).
+- Campo para digitar o código único do certificado (normalizado automaticamente para maiúsculas).
+- Consulta o Firestore (`certificates`) e exibe 3 estados claros e animados:
+  1. **Certificado Válido e Ativo:** Card elegante com selo "Oficial", nome do artista, função artística, exibição nítida da imagem PNG/JPG do certificado, carimbo verde abaixo da imagem dizendo **"Certificado autenticado e original"** com o código verificado e data de emissão.
+  2. **Certificado Bloqueado:** Card de alerta informando que o certificado existe na base, mas está **bloqueado temporariamente** pelo administrador.
+  3. **Não Localizado:** Card informando que o código é inválido ou não foi encontrado.
+
+#### H) Painel Admin (`/admin`)
+- **Monitoramento ao Vivo do Set:** Bolinhas indicadoras (verde = online, vermelho = offline) baseadas no heartbeat em tempo real do celular do Protagonista e do módulo Desktop/Insert.
+- **3 Abas:**
+  1. **Usuários:** Tabela com e-mail, UID e seletor para alterar o nível de acesso (`fan`, `cast`, `protagonist`, `director`, `admin`) na hora.
+  2. **Avisos / Redes:** Campos para links do Instagram e TikTok, Quadro de Avisos Global, Base de Conhecimento da IA (prompt de sistema), e checkboxes para liberar ou ocultar os apps independentes **Ficha Técnica** e **Assistente IA**.
+  3. **Certificados:** Botão `+ Novo Certificado` com formulário (Código único, Nome do Artista, Função Artística e upload via Drag-and-Drop ou clique de imagem PNG/JPG), lista de certificados cadastrados com miniatura, badge de status (`Ativo` ou `Bloqueado`), botão rápido de **Bloquear / Desbloquear** em 1 clique e botão **Excluir**.
+
+---
+
+### 5. MELHORIAS PARA TORNAR ESTA NOVA VERSÃO AINDA MELHOR QUE A ANTERIOR
+1. **Sincronização em Tempo Real de Cenas Gravadas e Claquete:** Salvar o progresso de cenas gravadas e o take atual da claquete também no Firestore (com fallback local) para que toda a equipe de direção veja o mesmo andamento em múltiplos aparelhos.
+2. **Edição de Certificados:** Além de adicionar, bloquear/desbloquear e excluir certificados no Painel Admin, permitir também **editar** um certificado já cadastrado (trocar imagem PNG, nome ou função sem precisar apagar e recriar).
+3. **Compressão Inteligente de Imagens:** Garantir que toda imagem enviada no App (fotos de elenco, posts da comunidade, certificados PNG/JPG e ficha técnica) passe por validação/otimização automática mantendo ótima nitidez em certificados e leveza no banco de dados (ou usando Firebase Storage se disponível, com fallback otimizado).
+4. **Feedback Visual Consistente (Toasts):** Substituir `alert()` nativos do navegador por notificações visuais elegantes (toasts) dentro do app e modais de confirmação estilizados no tema dark/cinema (evitando popups nativos bloqueados em WebViews/iFrames).
+5. **Garantia Total de Consistência Web/Mobile/Deploy:** Todas as regras do Firestore devem acompanhar exatamente os nomes das coleções e campos usados no frontend, e nenhum botão de ação (como curtir, comentar, editar, excluir, deslizar mural) pode ficar escondido apenas atrás de `:hover` no smartphone.

@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A registered user of the application",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "user", "director", "cast", "protagonist", "marcelo", "fan"] }
+      },
+      "required": ["email", "createdAt", "role"]
+    },
+    "CastMember": {
+      "title": "Cast Member",
+      "description": "Custom or overridden cast member for Fora De Quadro",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "actor": { "type": "string" },
+        "role": { "type": "string" },
+        "description": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "adminNotes": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "authorId": { "type": "string" }
+      }
+    },
+    "CommunityPost": {
+      "title": "Community Post",
+      "description": "Backstage and fan community posts",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "postType": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "likes": { "type": "array" },
+        "comments": { "type": "array" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "content", "postType", "mediaUrl", "authorId", "createdAt"]
+    },
+    "CommunityReview": {
+      "title": "Community Review",
+      "description": "User reviews for Fora De Quadro",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "stars": { "type": "number" },
+        "hidden": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "userRole": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["text", "stars", "authorId", "authorName", "userRole", "createdAt"]
+    },
+    "CastChat": {
+      "title": "Cast Chat",
+      "description": "Internal chat messages sent by cast and direction",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "userRole": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["text", "authorId", "authorName", "timestamp"]
+    },
+    "SceneState": {
+      "title": "Scene State",
+      "description": "Real-time set state: general, prop_phone, presence, production_progress, kitchen_state",
+      "type": "object",
+      "properties": {}
+    },
+    "BackstageMedia": {
+      "title": "Backstage Media",
+      "description": "Backstage photos and videos uploaded by production and cast",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "mediaType": { "type": "string", "enum": ["photo", "video"] },
+        "mediaUrl": { "type": "string", "maxLength": 900000 },
+        "setTag": { "type": "string", "maxLength": 80 },
+        "pinned": { "type": "boolean" },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "authorRole": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "mediaType", "mediaUrl", "authorId", "authorName", "createdAt"]
+    },
+    "ProductionDocument": {
+      "title": "Production Document",
+      "description": "Invoices, contracts, set materials, and script attachments uploaded by team and cast",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "enum": ["nota_fiscal", "contrato", "set_material", "roteiro_anexo"] },
+        "notes": { "type": "string", "maxLength": 1200 },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "fileType": { "type": "string", "maxLength": 120 },
+        "fileSizeBytes": { "type": "number" },
+        "fileUrl": { "type": "string", "maxLength": 950000 },
+        "uploaderId": { "type": "string", "maxLength": 128 },
+        "uploaderName": { "type": "string", "maxLength": 100 },
+        "uploaderRole": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "category", "fileName", "fileType", "fileSizeBytes", "fileUrl", "uploaderId", "uploaderName", "createdAt"]
+    },
+    "SoundtrackTrack": {
+      "title": "Soundtrack Track",
+      "description": "Custom uploaded music tracks, SFX, and reference songs for Fora De Quadro",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "artist": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["tema", "suspense", "drama", "climax", "sfx", "referencia"] },
+        "episodeTag": { "type": "string", "maxLength": 80 },
+        "durationHint": { "type": "string", "maxLength": 20 },
+        "storageMode": { "type": "string", "enum": ["url", "inline", "chunked"] },
+        "audioUrl": { "type": "string", "maxLength": 850000 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "chunkCount": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["team", "public"] },
+        "pinned": { "type": "boolean" },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "authorRole": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "artist", "category", "storageMode", "audioUrl", "visibility", "authorId", "authorName", "createdAt"]
+    },
+    "SoundtrackChunk": {
+      "title": "Soundtrack Audio Chunk",
+      "description": "Chunked base64 slice of uploaded audio file",
+      "type": "object",
+      "properties": {
+        "index": { "type": "number" },
+        "data": { "type": "string", "maxLength": 550000 },
+        "authorId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["index", "data", "authorId"]
+    },
+    "AppSettings": {
+      "title": "App Settings",
+      "description": "Global production settings, social links, AI context, visual identity theme/logo/wallpaper, dossier_state, and technical sheet",
+      "type": "object",
+      "properties": {
+        "instagram": { "type": "string" },
+        "tiktok": { "type": "string" },
+        "news": { "type": "string" },
+        "aiPrompt": { "type": "string" },
+        "showCreditsApp": { "type": "boolean" },
+        "showAiApp": { "type": "boolean" },
+        "themeAccent": { "type": "string", "enum": ["crimson", "emerald", "cyan", "gold"] },
+        "themeLogo": { "type": "string" },
+        "themeWallpaper": { "type": "string", "enum": ["default", "colorCrimson", "colorEmerald", "colorCyan", "colorGold", "cliff45"] },
+        "unlockedUpToEpisode": { "type": "number" }
+      }
+    },
+    "CameraLog": {
+      "title": "Camera Log Entry",
+      "description": "Synced clapperboard & camera take logs for post-production CSV export",
+      "type": "object",
+      "properties": {
+        "sceneNumber": { "type": "string", "maxLength": 20 },
+        "episode": { "type": "string", "maxLength": 20 },
+        "takeNumber": { "type": "number" },
+        "rating": { "type": "string", "enum": ["BOM", "RESERVA", "PICKUP", "DESCARTAR"] },
+        "sdCard": { "type": "string", "maxLength": 40 },
+        "lens": { "type": "string", "maxLength": 40 },
+        "audioTrack": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["sceneNumber", "episode", "takeNumber", "rating", "sdCard", "authorId", "authorName", "createdAtMs", "createdAt"]
+    },
+    "DossierVote": {
+      "title": "Dossier Suspect Vote",
+      "description": "Fan and cast vote for top @Observador_00 suspect in the interactive dossier (1 vote per authenticated user)",
+      "type": "object",
+      "properties": {
+        "suspectId": { "type": "string", "enum": ["marcelo", "bruno", "caio", "vizinho_1", "dona_neide", "rogerio"] },
+        "suspectName": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["suspectId", "suspectName", "updatedAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Artist certificate validator records",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "artistName": { "type": "string" },
+        "role": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "blocked": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["code", "artistName", "role", "photoBase64", "blocked", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/certificates/{certId}": {
+      "schema": { "$ref": "Certificate" },
+      "description": "Valid certificates for artists"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "User" },
+      "description": "Registered users and RBAC roles"
+    },
+    "/cast_members/{memberId}": {
+      "schema": { "$ref": "CastMember" },
+      "description": "Cast overrides and custom characters"
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "CommunityPost" },
+      "description": "Community feed posts"
+    },
+    "/community_reviews/{reviewId}": {
+      "schema": { "$ref": "CommunityReview" },
+      "description": "Community reviews"
+    },
+    "/app_settings/{docId}": {
+      "schema": { "$ref": "AppSettings" },
+      "description": "Global settings, technical sheet, dossier_state, and production info"
+    },
+    "/scene_state/{stateId}": {
+      "schema": { "$ref": "SceneState" },
+      "description": "Real-time set commands, presence, kitchen state, and recording progress"
+    },
+    "/cast_chat/{chatId}": {
+      "schema": { "$ref": "CastChat" },
+      "description": "Internal team chat messages"
+    },
+    "/backstage_gallery/{itemId}": {
+      "schema": { "$ref": "BackstageMedia" },
+      "description": "Backstage photos and videos"
+    },
+    "/production_documents/{docId}": {
+      "schema": { "$ref": "ProductionDocument" },
+      "description": "Production invoices, contracts, and set materials"
+    },
+    "/soundtrack_tracks/{trackId}": {
+      "schema": { "$ref": "SoundtrackTrack" },
+      "description": "Soundtrack music uploads and external audio tracks"
+    },
+    "/soundtrack_tracks/{trackId}/chunks/{chunkId}": {
+      "schema": { "$ref": "SoundtrackChunk" },
+      "description": "Audio chunks for uploaded songs"
+    },
+    "/camera_logs/{logId}": {
+      "schema": { "$ref": "CameraLog" },
+      "description": "Synced clapperboard & camera take logs"
+    },
+    "/dossier_votes/{userId}": {
+      "schema": { "$ref": "DossierVote" },
+      "description": "Fan and cast suspect votes for interactive dossier"
+    }
+  }
+}

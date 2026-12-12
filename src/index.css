@@ -1,0 +1,170 @@
+@import url('https://fonts.googleapis.com/css2?family=Alata&family=Arbutus&family=Audiowide&family=Inter:wght@300;400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+:root,
+:root[data-accent="foradequadro"] {
+  --theme-accent: #d62839;
+  --theme-accent-fg: #ffffff;
+  --theme-bg: #141417;
+  --theme-gold: #c8a97e;
+  --theme-ink: #f4f4f6;
+}
+
+:root[data-accent="crimson"] {
+  --theme-accent: #d62839;
+  --theme-accent-fg: #ffffff;
+  --theme-bg: #06070a;
+  --theme-gold: #d62839;
+  --theme-ink: #e5e5e5;
+}
+
+:root[data-accent="emerald"] {
+  --theme-accent: #10b981;
+  --theme-accent-fg: #050505;
+  --theme-bg: #040907;
+  --theme-gold: #34d399;
+  --theme-ink: #ecfdf5;
+}
+
+:root[data-accent="cyan"] {
+  --theme-accent: #06b6d4;
+  --theme-accent-fg: #050505;
+  --theme-bg: #04080b;
+  --theme-gold: #22d3ee;
+  --theme-ink: #ecfeff;
+}
+
+:root[data-accent="gold"] {
+  --theme-accent: #d4a04a;
+  --theme-accent-fg: #050505;
+  --theme-bg: #080705;
+  --theme-gold: #c8a97e;
+  --theme-ink: #fefce8;
+}
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Oswald", ui-sans-serif, system-ui, sans-serif;
+  --font-fdq-display: "Arbutus", "Oswald", serif;
+  --font-fdq-body: "Alata", "Inter", sans-serif;
+  --font-fdq-tech: "Audiowide", "Oswald", monospace;
+  --color-amber-500: #d62839;
+  --color-amber-600: #b31d2c;
+  --color-cinema-black: #141417;
+  --color-cinema-gray: #1c1d24;
+  --color-cinema-gold: var(--theme-accent, #d62839);
+  --color-fdq-gold: var(--theme-gold, #c8a97e);
+  --color-fdq-ink: var(--theme-ink, #f4f4f6);
+  --color-accent-fg: var(--theme-accent-fg, #ffffff);
+}
+
+:root[data-accent="foradequadro"] body {
+  font-family: "Alata", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-accent="foradequadro"] .font-title {
+  font-family: "Arbutus", "Oswald", serif;
+  letter-spacing: 0.04em;
+}
+
+.font-fdq-display {
+  font-family: "Arbutus", "Oswald", serif;
+}
+
+.font-fdq-body {
+  font-family: "Alata", "Inter", sans-serif;
+}
+
+.font-fdq-tech {
+  font-family: "Audiowide", "Oswald", monospace;
+}
+
+html, body {
+  background-color: var(--theme-bg, #141417);
+  color: var(--theme-ink, #f4f4f6);
+  margin: 0;
+  height: 100%;
+  overscroll-behavior-y: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.wallpaper-color-layer {
+  background: transparent;
+}
+
+:root[data-wallpaper="sombraNoturna"] .wallpaper-color-layer {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(214, 40, 57, 0.16) 0%, transparent 48%),
+    radial-gradient(circle at 85% 82%, rgba(200, 169, 126, 0.12) 0%, transparent 45%),
+    linear-gradient(165deg, #1b1b21 0%, #141417 55%, #0c0c0f 100%);
+}
+
+:root[data-wallpaper="colorCrimson"] .wallpaper-color-layer {
+  background: radial-gradient(circle at top, #5e0f1a 0%, #1c0509 55%, #06070a 100%);
+}
+
+:root[data-wallpaper="colorEmerald"] .wallpaper-color-layer {
+  background: radial-gradient(circle at top, #0a422d 0%, #041b12 55%, #050807 100%);
+}
+
+:root[data-wallpaper="colorCyan"] .wallpaper-color-layer {
+  background: radial-gradient(circle at top, #0a3c52 0%, #041923 55%, #05080b 100%);
+}
+
+:root[data-wallpaper="colorGold"] .wallpaper-color-layer {
+  background: radial-gradient(circle at top, #4f350d 0%, #1d1405 55%, #080705 100%);
+}
+
+input, textarea, select {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  width: 0px;
+  background: transparent;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .no-print {
+    display: none !important;
+  }
+  #fdq-printable-callsheet,
+  #fdq-printable-callsheet * {
+    visibility: visible !important;
+  }
+  #fdq-printable-callsheet {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+}
